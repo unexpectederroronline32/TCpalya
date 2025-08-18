@@ -1,189 +1,311 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Survey Link Generator</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <style>
+<meta charset="UTF-8">
+<title>Survey Link Generator</title>
+<style>
     body {
-      font-family: Arial, sans-serif;
-      background: #0d0d0d;
-      color: #f1f1f1;
-      margin: 0;
-      padding: 0;
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #121212;
+        color: #f0f0f0;
     }
-    header {
-      background: #121212;
-      padding: 15px;
-      text-align: center;
-      font-size: 20px;
-      font-weight: bold;
-      color: #00ff80;
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: #1e1e1e;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
-    main {
-      padding: 20px;
+    h1 {
+        text-align: center;
+        font-size: 24px;
+        margin-bottom: 20px;
+        color: #ffcc00;
     }
-    .upload-box {
-      background: #1a1a1a;
-      padding: 20px;
-      border-radius: 10px;
-      text-align: center;
-      margin-bottom: 20px;
-      box-shadow: 0 0 10px rgba(0,255,128,0.2);
+    .file-section {
+        text-align: center;
+        margin: 20px 0;
+        padding: 20px;
+        border: 2px dashed #444;
+        border-radius: 8px;
+        background-color: #222;
     }
-    input[type=file] {
-      margin: 10px 0;
-      padding: 10px;
-      border: 1px solid #00ff80;
-      border-radius: 5px;
-      background: #0d0d0d;
-      color: #f1f1f1;
+    input[type="file"] {
+        margin-top: 10px;
     }
-    button {
-      background: #00ff80;
-      color: #0d0d0d;
-      border: none;
-      padding: 10px 20px;
-      margin: 10px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-weight: bold;
-      transition: background 0.3s;
+    .button-group {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+        flex-wrap: wrap;
     }
-    button:hover {
-      background: #00cc66;
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.3s;
     }
+    .btn-primary { background-color: #007bff; color: white; }
+    .btn-primary:hover { background-color: #0056b3; }
+    .btn-success { background-color: #28a745; color: white; }
+    .btn-success:hover { background-color: #218838; }
+    .btn-warning { background-color: #ffc107; color: #212529; }
+    .btn-warning:hover { background-color: #e0a800; }
+    .btn:disabled { background-color: #6c757d; cursor: not-allowed; opacity: 0.6; }
     table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-      background: #1a1a1a;
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 0 10px rgba(0,255,128,0.1);
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
     }
     th, td {
-      border: 1px solid #333;
-      padding: 8px;
-      text-align: left;
+        border: 1px solid #333;
+        padding: 8px;
+        text-align: left;
+        vertical-align: middle;
     }
     th {
-      background: #00ff80;
-      color: #0d0d0d;
+        background-color: #ff6600;
+        color: white;
+        position: sticky;
+        top: 0;
     }
-    tr:nth-child(even) {
-      background: #141414;
-    }
+    tr:nth-child(even) { background-color: #1a1a1a; }
     .copy-btn {
-      background: #ff4040;
-      color: #fff;
-      border: none;
-      padding: 5px 10px;
-      border-radius: 5px;
-      cursor: pointer;
+        background-color: #17a2b8;
+        color: white;
+        border: none;
+        padding: 5px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        white-space: nowrap;
     }
-    .copy-btn:hover {
-      background: #cc3333;
+    .copy-btn:hover { background-color: #138496; }
+    .copy-btn.copied {
+        background-color: red !important;
+        cursor: not-allowed;
     }
-  </style>
+    /* Hide Survey Model and Generated Link columns visually */
+    th:nth-child(3), td:nth-child(3),
+    th:nth-child(4), td:nth-child(4) {
+        display: none;
+    }
+    .status {
+        text-align: center;
+        margin: 20px 0;
+        padding: 10px;
+        border-radius: 5px;
+    }
+    .status.success { background-color: #155724; color: #d4edda; border: 1px solid #28a745; }
+    .status.error { background-color: #721c24; color: #f8d7da; border: 1px solid #dc3545; }
+    .table-container {
+        max-height: 600px;
+        overflow-y: auto;
+        border: 1px solid #333;
+        border-radius: 5px;
+    }
+</style>
 </head>
 <body>
-  <header>Survey Link Generator</header>
-  <main>
-    <div class="upload-box">
-      <p>Upload your Excel file (.xlsx)</p>
-      <input type="file" id="upload" accept=".xlsx,.xls" />
-      <button onclick="generateLinks()">Generate Links</button>
-      <button onclick="exportTable()">Export Table</button>
+<div class="container">
+    <h1>Survey Link Generator</h1>
+    <div class="file-section">
+        <h3>Upload Excel File</h3>
+        <input type="file" id="fileInput" accept=".xlsx, .xls">
+        <div class="button-group">
+            <button class="btn btn-primary" id="generateBtn" onclick="processFile()" disabled>Generate Links</button>
+            <button class="btn btn-warning" onclick="clearData()">Clear All</button>
+        </div>
     </div>
-    <table id="outputTable">
-      <thead>
-        <tr>
-          <th>Store Code</th>
-          <th>Survey Model</th>
-          <th>Generated Link</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </main>
+    <div id="status" class="status" style="display: none;"></div>
+    <div class="button-group">
+        <button class="btn btn-success" id="copyAllBtn" onclick="copyAllLinks()" disabled>Copy All Links</button>
+        <button class="btn btn-primary" onclick="exportToCSV()" id="exportBtn" disabled>Export to CSV</button>
+    </div>
+    <div class="table-container">
+        <table id="linkTable">
+            <thead>
+                <tr>
+                    <th>Receipt No.</th>
+                    <th>Sales Type</th>
+                    <th>Survey Model</th>
+                    <th>Generated Link</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
 
-  <script>
-    const BASE_URL = "https://survey.example.com/form?";
-    const SURVEY_MODEL = "K473"; 
-    const STORE_CODE = "91KDIPL724-01";
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let currentData = [];
+// 🔹 Updated storeID
+const storeID = "91KDIPL724-01";
 
-    let extractedData = [];
+// Excel date/time converters
+function convertExcelDate(serial) {
+    const date = new Date((serial - 25569) * 86400 * 1000);
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+function convertExcelTime(serial) {
+    const totalMilliseconds = Math.round(serial * 24 * 60 * 60 * 1000);
+    const hours = String(Math.floor(totalMilliseconds / (60 * 60 * 1000))).padStart(2,'0');
+    const minutes = String(Math.floor((totalMilliseconds % (60 * 60 * 1000)) / (60 * 1000))).padStart(2,'0');
+    const seconds = String(Math.floor((totalMilliseconds % (60 * 1000)) / 1000)).padStart(2,'0');
+    const milliseconds = String(totalMilliseconds % 1000).padStart(3,'0');
+    return `${hours}:${minutes}:${seconds}.${milliseconds}`;
+}
 
-    document.getElementById('upload').addEventListener('change', handleFile, false);
+// Generate link
+function generateSurveyLink(row) {
+    const receiptNo = row['Receipt No.'];
+    const salesType = row['Sales Type'];
+    let surveyModel = '', orderID = '', numericOT = '';
 
-    function handleFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+    if (/^\d+$/.test(receiptNo) && salesType === 'TAKEAWAY') { surveyModel = '6.0'; orderID = receiptNo; numericOT = '2'; }
+    else if (/^\d+$/.test(receiptNo) && salesType === 'DINE-IN') { surveyModel = '6.0'; orderID = receiptNo; numericOT = '1'; }
+    else if (receiptNo.startsWith('K473') && salesType === 'TAKEAWAY') { surveyModel = '4.0'; orderID = receiptNo.slice(-4); numericOT = '2'; }
+    else if (receiptNo.startsWith('K473') && salesType === 'DINE-IN') { surveyModel = '4.0'; orderID = receiptNo.slice(-4); numericOT = '1'; }
+    else if (receiptNo.startsWith('K473') && salesType === 'DELIVERY') { surveyModel = '3.0'; orderID = receiptNo; numericOT = '3'; }
+    else { return null; }
 
-        extractedData = rows.map(row => row[0]).filter(v => v); 
-        alert("File uploaded successfully. Now click Generate Links.");
-      };
-      reader.readAsArrayBuffer(file);
-    }
+    const date = convertExcelDate(row['Date']);
+    const time = convertExcelTime(row['Time']);
+    const phoneNumber = `91${row['Sell-to Contact No.']}`;
+    const isoDateTime = `${date}T${time}Z`;
 
-    function generateLinks() {
-      if (!extractedData.length) {
-        alert("Please upload a file first!");
-        return;
-      }
+    const data = { "S": storeID, "OI": orderID, "D": date, "TM": time, "DTM": isoDateTime, "TI": orderID, "OT": numericOT, "SM": surveyModel, "PH": phoneNumber };
+    const encodedData = btoa(JSON.stringify(data));
+    return `https://customer.kfc-listens.com/jfe/form/SV_8bHC0noyvM3jPWC?Q_EED=${encodedData}`;
+}
 
-      const tbody = document.querySelector("#outputTable tbody");
-      tbody.innerHTML = "";
+// File processing
+function processFile() {
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) return showStatus('Please select a file first', 'error');
+    showStatus('Processing file...', 'success');
 
-      extractedData.forEach(value => {
-        const encoded = encodeURIComponent(value);
-        const link = `${BASE_URL}store=${STORE_CODE}&model=${SURVEY_MODEL}&data=${encoded}`;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+            // 🔹 Updated filter from K197 → K473
+            const filteredData = sheetData.filter(row => !(row['POS Receipt No.']||'').match(/K473SWG|K473ZMT|K473MAGIC/));
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${STORE_CODE}</td>
-          <td>${SURVEY_MODEL}</td>
-          <td><a href="${link}" target="_blank">${link}</a></td>
-          <td><button class="copy-btn" onclick="copyLink('${link}')">Copy</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
+            currentData = [];
+            const tbody = document.querySelector('#linkTable tbody');
+            tbody.innerHTML = '';
 
-    function copyLink(link) {
-      navigator.clipboard.writeText(link).then(() => {
-        alert("Copied: " + link);
-      });
-    }
+            let processedCount = 0;
+            filteredData.forEach(row => {
+                const link = generateSurveyLink(row);
+                if (link) {
+                    processedCount++;
+                    const linkData = {
+                        receiptNo: row['Receipt No.'],
+                        salesType: row['Sales Type'],
+                        surveyModel: link.includes('SM=6.0') ? '6.0' : link.includes('SM=4.0') ? '4.0' : link.includes('SM=3.0') ? '3.0' : 'Unknown',
+                        link: link
+                    };
+                    currentData.push(linkData);
 
-    function exportTable() {
-      const wb = XLSX.utils.book_new();
-      const table = document.getElementById("outputTable");
-      const ws = XLSX.utils.table_to_sheet(table);
-      XLSX.utils.book_append_sheet(wb, ws, "Survey Links");
-      XLSX.writeFile(wb, "Survey_Links.xlsx");
-    }
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${linkData.receiptNo}</td>
+                        <td>${linkData.salesType}</td>
+                        <td>${linkData.surveyModel}</td>
+                        <td>${linkData.link}</td>
+                        <td><button class="copy-btn" onclick="copyIndividualLink('${link}', this)">Copy</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
 
-    // 🔒 Disable right-click and shortcuts
-    document.addEventListener('contextmenu', e => e.preventDefault());
-    document.addEventListener('keydown', function(e) {
-      if (e.ctrlKey || e.metaKey || e.key === "F12") {
-        e.preventDefault();
-        return false;
-      }
-      if (e.key.toLowerCase() === "s") { 
-        e.preventDefault();
-        return false;
-      }
+            showStatus(`Processed ${processedCount} records`, 'success');
+            document.getElementById('copyAllBtn').disabled = false;
+            document.getElementById('exportBtn').disabled = false;
+        } catch (err) {
+            showStatus('Error: ' + err.message, 'error');
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+// Copy link
+function copyIndividualLink(link, btn) {
+    navigator.clipboard.writeText(link).then(() => {
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        btn.disabled = true;
     });
-  </script>
+}
+
+// Copy all
+function copyAllLinks() {
+    const links = currentData.map(d => d.link).join('\n');
+    navigator.clipboard.writeText(links).then(() => {
+        showStatus(`Copied ${currentData.length} links`, 'success');
+    });
+}
+
+// Export CSV
+function exportToCSV() {
+    const csv = [
+        ['Receipt No.', 'Sales Type', 'Survey Model', 'Generated Link'].join(','),
+        ...currentData.map(d => [`"${d.receiptNo}"`, `"${d.salesType}"`, `"${d.surveyModel}"`, `"${d.link}"`].join(','))
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'survey_links.csv';
+    a.click();
+}
+
+// Clear data
+function clearData() {
+    currentData = [];
+    document.querySelector('#linkTable tbody').innerHTML = '';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('generateBtn').disabled = true;
+    document.getElementById('copyAllBtn').disabled = true;
+    document.getElementById('exportBtn').disabled = true;
+    clearStatus();
+}
+
+// Status
+function showStatus(msg, type) {
+    const statusDiv = document.getElementById('status');
+    statusDiv.textContent = msg;
+    statusDiv.className = `status ${type}`;
+    statusDiv.style.display = 'block';
+}
+function clearStatus() {
+    document.getElementById('status').style.display = 'none';
+}
+
+// Enable generate button
+document.getElementById('fileInput').addEventListener('change', e => {
+    document.getElementById('generateBtn').disabled = !e.target.files.length;
+});
+
+// 🔹 Disable right click + all shortcuts
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey) e.preventDefault();
+    if (["F12", "F5", "I", "U", "S"].includes(e.key.toUpperCase()) && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+        e.preventDefault();
+    }
+});
+</script>
 </body>
 </html>
