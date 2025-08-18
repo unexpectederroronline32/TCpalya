@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Survey Link Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0d0d0d;
+      color: #f1f1f1;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #121212;
+      padding: 15px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      color: #00ff80;
+    }
+    main {
+      padding: 20px;
+    }
+    .upload-box {
+      background: #1a1a1a;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0,255,128,0.2);
+    }
+    input[type=file] {
+      margin: 10px 0;
+      padding: 10px;
+      border: 1px solid #00ff80;
+      border-radius: 5px;
+      background: #0d0d0d;
+      color: #f1f1f1;
+    }
+    button {
+      background: #00ff80;
+      color: #0d0d0d;
+      border: none;
+      padding: 10px 20px;
+      margin: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #00cc66;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: #1a1a1a;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 10px rgba(0,255,128,0.1);
+    }
+    th, td {
+      border: 1px solid #333;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #00ff80;
+      color: #0d0d0d;
+    }
+    tr:nth-child(even) {
+      background: #141414;
+    }
+    .copy-btn {
+      background: #ff4040;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      background: #cc3333;
+    }
+  </style>
+</head>
+<body>
+  <header>Survey Link Generator</header>
+  <main>
+    <div class="upload-box">
+      <p>Upload your Excel file (.xlsx)</p>
+      <input type="file" id="upload" accept=".xlsx,.xls" />
+      <button onclick="generateLinks()">Generate Links</button>
+      <button onclick="exportTable()">Export Table</button>
+    </div>
+    <table id="outputTable">
+      <thead>
+        <tr>
+          <th>Store Code</th>
+          <th>Survey Model</th>
+          <th>Generated Link</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+
+  <script>
+    const BASE_URL = "https://survey.example.com/form?";
+    const SURVEY_MODEL = "K473"; 
+    const STORE_CODE = "91KDIPL724-01";
+
+    let extractedData = [];
+
+    document.getElementById('upload').addEventListener('change', handleFile, false);
+
+    function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+        extractedData = rows.map(row => row[0]).filter(v => v); 
+        alert("File uploaded successfully. Now click Generate Links.");
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function generateLinks() {
+      if (!extractedData.length) {
+        alert("Please upload a file first!");
+        return;
+      }
+
+      const tbody = document.querySelector("#outputTable tbody");
+      tbody.innerHTML = "";
+
+      extractedData.forEach(value => {
+        const encoded = encodeURIComponent(value);
+        const link = `${BASE_URL}store=${STORE_CODE}&model=${SURVEY_MODEL}&data=${encoded}`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${STORE_CODE}</td>
+          <td>${SURVEY_MODEL}</td>
+          <td><a href="${link}" target="_blank">${link}</a></td>
+          <td><button class="copy-btn" onclick="copyLink('${link}')">Copy</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function copyLink(link) {
+      navigator.clipboard.writeText(link).then(() => {
+        alert("Copied: " + link);
+      });
+    }
+
+    function exportTable() {
+      const wb = XLSX.utils.book_new();
+      const table = document.getElementById("outputTable");
+      const ws = XLSX.utils.table_to_sheet(table);
+      XLSX.utils.book_append_sheet(wb, ws, "Survey Links");
+      XLSX.writeFile(wb, "Survey_Links.xlsx");
+    }
+
+    // 🔒 Disable right-click and shortcuts
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey || e.metaKey || e.key === "F12") {
+        e.preventDefault();
+        return false;
+      }
+      if (e.key.toLowerCase() === "s") { 
+        e.preventDefault();
+        return false;
+      }
+    });
+  </script>
+</body>
+</html>
